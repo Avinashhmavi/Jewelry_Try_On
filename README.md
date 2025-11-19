@@ -6,6 +6,7 @@ A real-time AR application that lets you virtually try on jewelry using your web
 
 - **Live Camera Try-On** - See jewelry on yourself in real-time
 - **Multiple Jewelry Types** - Necklaces, Earrings, Nose Pins, Rings
+- **Photo Capture & Download** - Capture photos while trying on jewelry and download them
 - **Advanced Hand Detection** - Improved algorithm for accurate ring placement
 - **Adjustable Sensitivity** - Fine-tune detection to your environment
 - **Debug Mode** - Visualize what the AI detects
@@ -19,18 +20,29 @@ A real-time AR application that lets you virtually try on jewelry using your web
 ### 1. Installation
 
 ```bash
-cd /Users/avinashhm/JewelryTryOn
-source venv/bin/activate
-pip install -r requirements.txt
+# Install uv (if not already installed)
+# brew install uv
+
+# Create virtual environment and install dependencies
+uv venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
 ```
 
 ### 2. Run the App
 
+**Easy way:**
 ```bash
+./start.sh
+```
+
+**Manual way:**
+```bash
+source .venv/bin/activate
 streamlit run app.py
 ```
 
-The app will open in your browser at `http://localhost:8501`
+The app will open in your browser at `http://localhost:8502`
 
 ---
 
@@ -68,6 +80,17 @@ The app will open in your browser at `http://localhost:8501`
    - Enable "Debug Mode" to see what's detected
    - Try better lighting
    - Move hand farther from face
+
+### 📷 Capturing Photos:
+1. Try on any jewelry you like
+2. Click the **"📷 Capture Photo"** button (top right of the live feed)
+3. **Instant Preview** appears ABOVE the camera with your captured photo!
+4. **Scroll up** to see the preview (or it appears automatically at the top)
+5. Click **"⬇️ Download Photo"** (large purple button) to save immediately
+6. Click **"✅ Done"** to hide the preview and continue
+7. Click **"📸 Capture Another"** to take another photo
+8. View all captured photos in the **Photo Gallery** at the bottom
+9. Download any photo or delete unwanted ones with the 🗑️ button
 
 ---
 

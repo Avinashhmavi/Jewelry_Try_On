@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 from datetime import datetime
 import time
+import io
+from PIL import Image
 
 # Page config
 st.set_page_config(
@@ -64,6 +66,24 @@ st.markdown("""
         color: #ff0000;
         font-weight: bold;
     }
+    .capture-preview {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 20px;
+        border-radius: 15px;
+        border: 3px solid #667eea;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+        from {
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -84,6 +104,16 @@ if 'frame_counter' not in st.session_state:
     st.session_state.frame_counter = 0
 if 'last_detection' not in st.session_state:
     st.session_state.last_detection = None
+if 'captured_photos' not in st.session_state:
+    st.session_state.captured_photos = []
+if 'current_frame' not in st.session_state:
+    st.session_state.current_frame = None
+if 'capture_requested' not in st.session_state:
+    st.session_state.capture_requested = False
+if 'show_capture_preview' not in st.session_state:
+    st.session_state.show_capture_preview = False
+if 'last_captured_photo' not in st.session_state:
+    st.session_state.last_captured_photo = None
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -738,8 +768,67 @@ def main():
         st.markdown(f'<p class="{status_color}">{st.session_state.detection_quality}</p>', 
                    unsafe_allow_html=True)
     
+    # Immediate Preview of Last Captured Photo (BEFORE camera feed)
+    if st.session_state.show_capture_preview and st.session_state.last_captured_photo:
+        with st.container():
+            st.markdown('<div class="capture-preview">', unsafe_allow_html=True)
+            st.success("✅ Photo Captured Successfully!")
+            st.markdown("### 🎉 Your photo is ready!")
+            
+            col_preview1, col_preview2 = st.columns([2, 1])
+            
+            with col_preview1:
+                st.subheader("📸 Your Captured Photo")
+                photo = st.session_state.last_captured_photo
+                st.image(photo['image'], use_container_width=True, caption=f"{photo['jewelry']}")
+            
+            with col_preview2:
+                st.subheader("📥 Download Options")
+                st.write(f"**Jewelry:** {photo['jewelry']}")
+                st.write(f"**Time:** {photo['timestamp']}")
+                
+                # Convert image to bytes for download
+                pil_img = Image.fromarray(photo['image'])
+                buf = io.BytesIO()
+                pil_img.save(buf, format='JPEG', quality=95)
+                byte_im = buf.getvalue()
+                
+                # Large download button
+                st.download_button(
+                    label="⬇️ Download Photo",
+                    data=byte_im,
+                    file_name=photo['filename'],
+                    mime="image/jpeg",
+                    use_container_width=True,
+                    type="primary"
+                )
+                
+                st.write("")
+                st.write("")
+                
+                if st.button("✅ Done - Hide Preview", use_container_width=True):
+                    st.session_state.show_capture_preview = False
+                    st.rerun()
+                
+                if st.button("📸 Capture Another", use_container_width=True, type="secondary"):
+                    st.session_state.show_capture_preview = False
+                    st.session_state.capture_requested = True
+                    st.rerun()
+                
+                st.info("💡 All photos are saved in the gallery below")
+            
+            st.markdown('</div>', unsafe_allow_html=True)
+            st.divider()
+    
     # Main content - Full width camera
-    st.subheader("📸 Live Feed")
+    col_feed1, col_feed2 = st.columns([3, 1])
+    
+    with col_feed1:
+        st.subheader("📸 Live Feed")
+    
+    with col_feed2:
+        if st.button("📷 Capture Photo", use_container_width=True, disabled=not camera_active):
+            st.session_state.capture_requested = True
     
     # Show selected jewelry
     if st.session_state.selected_jewelry:
@@ -825,12 +914,86 @@ def main():
             
             # Convert and display
             frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            
+            # Store current frame
+            st.session_state.current_frame = frame_rgb.copy()
+            
+            # Check if capture was requested
+            if st.session_state.capture_requested:
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                jewelry_name = "NoJewelry"
+                if st.session_state.selected_jewelry:
+                    jewelry_name = jewellery_config[st.session_state.selected_jewelry].get('name', 'Jewelry').replace(' ', '_')
+                
+                photo_data = {
+                    'image': frame_rgb.copy(),
+                    'timestamp': timestamp,
+                    'jewelry': jewelry_name,
+                    'filename': f"jewelry_tryon_{jewelry_name}_{timestamp}.jpg"
+                }
+                st.session_state.captured_photos.append(photo_data)
+                st.session_state.last_captured_photo = photo_data
+                st.session_state.show_capture_preview = True
+                st.session_state.capture_requested = False
+                st.toast(f"📸 Photo captured! Scroll up to see and download.", icon="✅")
+            
             stframe.image(frame_rgb, channels="RGB", use_container_width=True)
             
             # Check if camera still active
             camera_active = st.session_state.get('cam_toggle', False)
         
         cap.release()
+    
+    # Photo Gallery Section
+    if st.session_state.captured_photos:
+        st.divider()
+        st.subheader(f"📸 All Captured Photos ({len(st.session_state.captured_photos)})")
+        
+        # Clear all button
+        col_clear1, col_clear2 = st.columns([3, 1])
+        with col_clear2:
+            if st.button("🗑️ Clear All Photos", use_container_width=True):
+                st.session_state.captured_photos = []
+                st.rerun()
+        
+        # Display photos in a grid
+        num_cols = 3
+        photos = st.session_state.captured_photos[::-1]  # Most recent first
+        
+        for i in range(0, len(photos), num_cols):
+            cols = st.columns(num_cols)
+            for j, col in enumerate(cols):
+                idx = i + j
+                if idx < len(photos):
+                    photo = photos[idx]
+                    with col:
+                        st.image(photo['image'], use_container_width=True)
+                        st.caption(f"**{photo['jewelry']}**")
+                        st.caption(f"🕒 {photo['timestamp']}")
+                        
+                        # Convert image to bytes for download
+                        # Convert numpy array to PIL Image
+                        pil_img = Image.fromarray(photo['image'])
+                        
+                        # Save to bytes buffer
+                        buf = io.BytesIO()
+                        pil_img.save(buf, format='JPEG', quality=95)
+                        byte_im = buf.getvalue()
+                        
+                        # Download button
+                        st.download_button(
+                            label="⬇️ Download",
+                            data=byte_im,
+                            file_name=photo['filename'],
+                            mime="image/jpeg",
+                            use_container_width=True,
+                            key=f"download_{photo['timestamp']}"
+                        )
+                        
+                        # Delete individual photo
+                        if st.button("🗑️", key=f"delete_{photo['timestamp']}", use_container_width=True):
+                            st.session_state.captured_photos.remove(photo)
+                            st.rerun()
 
 
 if __name__ == "__main__":
