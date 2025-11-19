@@ -1,5 +1,7 @@
 # 💎 Jewelry Try-On - Virtual Jewelry Try-On System
 
+A real-time AR application that lets you virtually try on jewelry using your webcam. Experience how necklaces, earrings, rings, and nose pins look on you before making a purchase!
+
 ## 🌟 Features
 
 - **Live Camera Try-On** - See jewelry on yourself in real-time
