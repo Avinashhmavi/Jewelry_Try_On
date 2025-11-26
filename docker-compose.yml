@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  jewelry-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jewelry-try-on
+    ports:
+      - "5001:5001"
+    environment:
+      - FLASK_APP=backend.py
+      - FLASK_ENV=production
+      - PORT=5001
+    restart: unless-stopped
+    # For better performance with OpenCV, increase shared memory
+    shm_size: '2gb'
+    # Note: Camera access from browser works via WebRTC, no device mounting needed
+

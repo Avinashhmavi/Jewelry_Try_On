@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💎 AR Jewelry Try-On - Enhanced 💎</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="main-header">
+            <h1>💎 AR Jewelry Try-On - Enhanced 💎</h1>
+        </header>
+
+        <!-- Top Controls -->
+        <div class="top-controls">
+            <div class="control-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="cameraToggle">
+                    <span>📹 Camera Active</span>
+                </label>
+            </div>
+            <div class="control-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="debugMode">
+                    <span>🔍 Debug Mode</span>
+                </label>
+            </div>
+            <div class="control-group">
+                <label for="quality">Quality:</label>
+                <select id="quality">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="mirrorMode" checked>
+                    <span>🪞 Mirror Mode</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Left Sidebar - Controls -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h2>🎨 Controls</h2>
+                    
+                    <div class="control-section">
+                        <h3>⚙️ Detection Settings</h3>
+                        <label for="sensitivity">Hand Detection Sensitivity</label>
+                        <input type="range" id="sensitivity" min="10" max="100" value="50">
+                        <span class="sensitivity-value" id="sensitivityValue">50</span>
+                        <small>Higher = more sensitive (may detect more false positives)</small>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="control-section">
+                        <h3>🔍 Filter by Type</h3>
+                        <div class="filter-buttons">
+                            <button class="filter-btn active" data-filter="all">🌟 All</button>
+                            <button class="filter-btn" data-filter="ring">💍 Rings</button>
+                            <button class="filter-btn" data-filter="necklace">📿 Necklaces</button>
+                            <button class="filter-btn" data-filter="earring">👂 Earrings</button>
+                            <button class="filter-btn" data-filter="nose">👃 Nose Pins</button>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="control-section">
+                        <h3>💎 Items (<span id="jewelryCount">0</span>)</h3>
+                        <div id="jewelryList" class="jewelry-list">
+                            <!-- Jewelry items will be loaded here -->
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="control-section" id="selectedJewelrySection" style="display: none;">
+                        <h3>✨ Currently Selected</h3>
+                        <div id="selectedJewelryPreview"></div>
+                        <p id="selectedJewelryInfo"></p>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="control-section">
+                        <h3>📊 Performance</h3>
+                        <div class="metric">
+                            <span>FPS:</span>
+                            <span id="fps">0.0</span>
+                        </div>
+                        <div class="status" id="detectionStatus">Unknown</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Feed Area -->
+            <main class="feed-area">
+                <!-- Capture Preview (shown when photo is captured) -->
+                <div id="capturePreview" class="capture-preview" style="display: none;">
+                    <div class="preview-content">
+                        <h2>✅ Photo Captured Successfully!</h2>
+                        <p>🎉 Your photo is ready!</p>
+                        <div class="preview-grid">
+                            <div class="preview-image">
+                                <h3>📸 Your Captured Photo</h3>
+                                <img id="previewImage" src="" alt="Captured photo">
+                            </div>
+                            <div class="preview-actions">
+                                <h3>📥 Download Options</h3>
+                                <p><strong>Jewelry:</strong> <span id="previewJewelry"></span></p>
+                                <p><strong>Time:</strong> <span id="previewTimestamp"></span></p>
+                                <button id="downloadPreview" class="btn btn-primary">⬇️ Download Photo</button>
+                                <button id="donePreview" class="btn btn-secondary">✅ Done - Hide Preview</button>
+                                <button id="captureAnother" class="btn btn-secondary">📸 Capture Another</button>
+                                <p class="info-text">💡 All photos are saved in the gallery below</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Feed Section -->
+                <div class="feed-section">
+                    <div class="feed-header">
+                        <h2>📸 Live Feed</h2>
+                        <button id="captureBtn" class="btn btn-primary" disabled>📷 Capture Photo</button>
+                    </div>
+
+                    <div id="selectedJewelryInfo" class="info-banner" style="display: none;">
+                        <span id="selectedJewelryText"></span>
+                    </div>
+
+                    <div id="noSelectionInfo" class="info-banner">
+                        👈 Select jewelry from sidebar
+                    </div>
+
+                    <div class="video-container">
+                        <video id="videoFeed" autoplay playsinline></video>
+                        <canvas id="canvas" class="canvas-overlay"></canvas>
+                    </div>
+                </div>
+
+                <!-- Photo Gallery -->
+                <div id="photoGallery" class="photo-gallery" style="display: none;">
+                    <div class="gallery-header">
+                        <h2>📸 All Captured Photos (<span id="photoCount">0</span>)</h2>
+                        <button id="clearAllPhotos" class="btn btn-danger">🗑️ Clear All Photos</button>
+                    </div>
+                    <div id="galleryGrid" class="gallery-grid">
+                        <!-- Photos will be added here -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+
